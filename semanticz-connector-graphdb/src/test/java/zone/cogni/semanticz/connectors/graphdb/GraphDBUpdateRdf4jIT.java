@@ -51,6 +51,7 @@ class GraphDBUpdateRdf4jIT {
             .header("Content-Type", "text/turtle").PUT(HttpRequest.BodyPublishers.ofString(configTtl)).build(),
             HttpResponse.BodyHandlers.ofString());
     assertEquals(2, created.statusCode() / 100, created.body());
+    Throwable failure = null;
     try {
       var config = new GraphDBConfig();
       config.setUrl(server);
@@ -72,10 +73,18 @@ class GraphDBUpdateRdf4jIT {
       assertTrue(service.executeAskQuery("ASK { " + triple + " }"));
       var error = assertThrows(RuntimeException.class, () -> service.executeUpdateQuery("invalid update"));
       assertTrue(error.getMessage().contains("400"), error.getMessage());
+    } catch (Exception | Error error) {
+      failure = error;
+      throw error;
     } finally {
-      var deleted = http.send(HttpRequest.newBuilder(URI.create(repositoryUrl)).DELETE().build(),
-              HttpResponse.BodyHandlers.ofString());
-      assertEquals(2, deleted.statusCode() / 100, deleted.body());
+      try {
+        var deleted = http.send(HttpRequest.newBuilder(URI.create(repositoryUrl)).DELETE().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertEquals(2, deleted.statusCode() / 100, deleted.body());
+      } catch (Exception | Error cleanupError) {
+        if (failure == null) throw cleanupError;
+        if (failure != cleanupError) failure.addSuppressed(cleanupError);
+      }
     }
   }
 }

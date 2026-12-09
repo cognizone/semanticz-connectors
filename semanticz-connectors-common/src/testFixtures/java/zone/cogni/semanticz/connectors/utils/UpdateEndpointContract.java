@@ -32,6 +32,7 @@ public final class UpdateEndpointContract {
     String graph = "urn:semanticz:transport:" + UUID.randomUUID();
     String unicodeTriple = "<urn:test:unicode> <urn:test:p> \"žluťoučký 日本語 😀 + & = %\"";
     String largeTriple = "<urn:test:large> <urn:test:p> \"" + "x".repeat(2 * 1024 * 1024) + "\"";
+    Throwable failure = null;
     try {
       update.accept("INSERT DATA { GRAPH <" + graph + "> { <urn:test:small> <urn:test:p> <urn:test:o> } }");
       assertTrue(ask.test("ASK { GRAPH <" + graph + "> { <urn:test:small> <urn:test:p> <urn:test:o> } }"));
@@ -41,8 +42,16 @@ public final class UpdateEndpointContract {
       assertTrue(ask.test("ASK { GRAPH <" + graph + "> { <urn:test:large> <urn:test:p> ?v . FILTER(STRLEN(?v) = 2097152) } }"));
       // Syntax errors must fail, whether detected by the client parser or server.
       assertThrows(RuntimeException.class, () -> update.accept("invalid update"));
+    } catch (RuntimeException | Error error) {
+      failure = error;
+      throw error;
     } finally {
-      update.accept("DROP SILENT GRAPH <" + graph + ">");
+      try {
+        update.accept("DROP SILENT GRAPH <" + graph + ">");
+      } catch (RuntimeException | Error cleanupError) {
+        if (failure == null) throw cleanupError;
+        if (failure != cleanupError) failure.addSuppressed(cleanupError);
+      }
     }
   }
 }
