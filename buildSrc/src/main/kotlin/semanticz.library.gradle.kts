@@ -4,7 +4,6 @@ plugins {
     pmd
     jacoco
     signing
-    id("pl.allegro.tech.build.axion-release")
     id("org.owasp.dependencycheck")
 }
 
@@ -15,6 +14,10 @@ repositories {
     mavenCentral()
 }
 
+dependencies {
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
 project.extensions.configure(JavaPluginExtension::class.java) {
     toolchain {
         languageVersion.set(JavaLanguageVersion.of(17))
@@ -23,19 +26,7 @@ project.extensions.configure(JavaPluginExtension::class.java) {
     withSourcesJar()
 }
 
-scmVersion {
-    tag {
-        prefix.set("v")
-        versionSeparator.set("")
-    }
-    nextVersion {
-        suffix.set("SNAPSHOT")
-        separator.set("-")
-    }
-}
-
-// Set the project version from scmVersion
-version = scmVersion.version
+version = rootProject.version
 
 tasks.withType<JavaCompile> {
     sourceCompatibility = JavaVersion.VERSION_17.toString()

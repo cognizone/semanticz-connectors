@@ -52,7 +52,7 @@ all remote implementations. HTTP errors throw; Jena exposes the server body via
 `HttpException.getResponse()`, while the JDK and legacy Apache paths include it
 in the exception message. The legacy Apache path previously only logged HTTP errors.
 
-Verified against embedded Fuseki 5.3.0, RDF4J 5.3.2 on Tomcat and Jetty, and all
+Verified against embedded Fuseki 5.6.0, RDF4J 5.3.2 on Tomcat and Jetty, and all
 three Virtuoso implementations on 7.2.16 with Digest authentication. GraphDB itself
 and Stardog remain unverified against real servers. Stardog's [HTTP API](https://stardog-union.github.io/http-docs/)
 documents raw updates at `POST /{db}/update`. Older versions and proxy limits are

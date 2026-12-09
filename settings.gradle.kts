@@ -3,13 +3,6 @@ pluginManagement {
         gradlePluginPortal()
         mavenCentral()
     }
-    resolutionStrategy {
-        eachPlugin {
-            if (requested.id.id == "pl.allegro.tech.build.axion-release") {
-                useVersion("1.14.0")
-            }
-        }
-    }
 }
 
 rootProject.name = "semanticz-connectors"
