@@ -7,7 +7,8 @@ The project structure is as follows:
 - `semanticz-connectors-common` - common utilities and interfaces used by the individual connectors
 - `semanticz-connectors-spring` - integration to Spring, allowing to fetch a connector as a Spring bean
 - individual connectors in `semanticz-connector-` modules:
-  - `semanticz-connector-fuseki` - `SparqlService`-based implementation  
+  - `semanticz-connector-neptune` - `SparqlService` implementation, `RdfStoreService` implementations
+  - `semanticz-connector-fuseki` - `SparqlService`-based implementation
   - `semanticz-connector-graphdb` - `SparqlService`-based implementation  
   - `semanticz-connector-stardog` - `SparqlService`-based implementation  
   - `semanticz-connector-jenamemory` - `SparqlService`-based implementation, `RdfStoreService` implementations  
@@ -33,7 +34,7 @@ The project structure is as follows:
 ./gradlew semanticz-connector-virtuoso:test -Dsemanticz.connector.virtuoso.tests.enabled=true -Dsemanticz.connector.virtuoso.tests.url=http://localhost:8890/sparql-auth -Dsemanticz.connector.virtuoso.tests.username=dba -Dsemanticz.connector.virtuoso.tests.password=dba 
 ```
 
-- GraphDB (set the properties accordingly)
+- GraphDB (set the properties accordingly - note that the repository must not use any inference and needs to be configured in GraphDB upfront and the user needs to have R/W rights to it)
 ```bash
 ./gradlew semanticz-connector-graphdb:test -Dsemanticz.connector.graphdb.tests.enabled=true -Dsemanticz.connector.graphdb.tests.url=http://localhost:7200 -Dsemanticz.connector.graphdb.tests.repository=test -Dsemanticz.connector.graphdb.tests.username=test -Dsemanticz.connector.graphdb.tests.password=test 
 ```

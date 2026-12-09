@@ -28,41 +28,26 @@ import org.apache.jena.riot.Lang;
 import org.apache.jena.sparql.exec.http.QueryExecutionHTTPBuilder;
 import zone.cogni.semanticz.connectors.utils.HttpClientUtils;
 import zone.cogni.semanticz.connectors.general.SparqlService;
+import zone.cogni.semanticz.connectors.utils.Constants;
 
-import java.io.File;
-import java.io.IOException;
-import java.io.StringWriter;
 import java.net.URI;
-import java.net.URLEncoder;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpRequest.BodyPublishers;
-import java.nio.charset.StandardCharsets;
-import java.util.function.Function;
 
-import static zone.cogni.semanticz.connectors.utils.Constants.CONTENT_TYPE;
-import static zone.cogni.semanticz.connectors.utils.HttpClientUtils.execute;
+public class GraphDBSparqlService extends RDFConnectionSparqlService implements SparqlService {
 
-public class GraphDBSparqlService implements SparqlService {
+    private final GraphDBConfig config;
 
-  private final GraphDBConfig config;
-  private final HttpClient httpClient;
-
-  public GraphDBSparqlService(GraphDBConfig config) {
-    this.config = config;
-    //  TODO check loading from systemproperties - e.g. proxy settings?
-    //  HttpClientBuilder httpClientBuilder = HttpClients.custom().useSystemProperties();
-    httpClient = HttpClientUtils.createHttpClientBuilder(config.getUser(), config.getPassword()).build();
-  }
-
-  private QueryExecutionBuilder getQueryExecutionBuilder() {
-    return QueryExecutionHTTPBuilder.service(config.getSparqlEndpoint()).httpClient(httpClient);
-  }
-
-  @Override
-  public void uploadTtlFile(File file) {
-    try {
-      uploadTtl(file.toURI().toString(), FileUtils.readFileToString(file, "UTF-8"));
+    public GraphDBSparqlService(GraphDBConfig config) {
+        this.config = config;
+        if (StringUtils.isNotBlank(config.getUser()) && StringUtils.isNotBlank(config.getPassword())) {
+            // Register auth for base URL
+            AuthEnv.get()
+                    .registerUsernamePassword(URI.create(config.getUrl()),
+                            config.getUser(), config.getPassword());
+            // Also register auth for the specific repository endpoint
+            AuthEnv.get()
+                    .registerUsernamePassword(URI.create(config.getSparqlEndpoint()),
+                            config.getUser(), config.getPassword());
+        }
     }
     catch (IOException e) {
       throw new RuntimeException("Couldn't read file " + file.getName(), e);
@@ -98,22 +83,28 @@ public class GraphDBSparqlService implements SparqlService {
     HttpClientUtils.executeSparqlUpdate(config.getSparqlUpdateEndpoint(), updateQuery, httpClient);
   }
 
-  @Override
-  public <R> R executeSelectQuery(String query, Function<ResultSet, R> resultHandler) {
-    try (QueryExecution queryExecution = getQueryExecutionBuilder().query(query).build()) {
-      return resultHandler.apply(queryExecution.execSelect());
+    @Override
+    protected RDFConnection getConnection() {
+        return RDFConnectionRemote.newBuilder()
+                .destination(config.getUrl())
+                .queryEndpoint(config.getRepositoryPath())
+                .updateEndpoint(config.getSparqlUpdateEndpoint())
+                .gspEndpoint(config.getGspEndpoint())
+                .updateSendMode(UpdateSendMode.asPostForm)
+                .build();
     }
-  }
 
-  @Override
-  public boolean executeAskQuery(String askQuery) {
-    try (QueryExecution queryExecution = getQueryExecutionBuilder().query(askQuery).build()) {
-      return queryExecution.execAsk();
+    @Override
+    protected RDFConnection getConstructConnection() {
+        return RDFConnectionRemote
+                .newBuilder()
+                .queryEndpoint(config.getSparqlEndpoint())
+                .updateEndpoint(config.getSparqlEndpoint())
+                .updateSendMode(UpdateSendMode.asPostForm)
+                .destination(config.getSparqlEndpoint())
+                .acceptHeaderQuery(Constants.TEXT_TURTLE)
+                .updateEndpoint(config.getSparqlUpdateEndpoint())
+                .build();
     }
-  }
 
-  @Override
-  public void dropGraph(String graphUri) {
-    executeUpdateQuery("CLEAR SILENT GRAPH <" + graphUri + ">");
-  }
 }
