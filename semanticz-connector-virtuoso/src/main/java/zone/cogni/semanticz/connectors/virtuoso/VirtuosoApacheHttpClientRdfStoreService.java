@@ -28,7 +28,9 @@ import org.apache.http.StatusLine;
 import org.apache.http.auth.AuthScope;
 import org.apache.http.auth.UsernamePasswordCredentials;
 import org.apache.http.client.CredentialsProvider;
-import org.apache.http.client.entity.UrlEncodedFormEntity;
+import org.apache.http.entity.StringEntity;
+import org.apache.http.entity.ContentType;
+import zone.cogni.semanticz.connectors.utils.Constants;
 import org.apache.http.client.methods.HttpEntityEnclosingRequestBase;
 import org.apache.http.client.methods.HttpPost;
 import org.apache.http.client.methods.HttpPut;
@@ -38,7 +40,6 @@ import org.apache.http.impl.client.CloseableHttpClient;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.impl.client.HttpClients;
 import org.apache.http.impl.conn.PoolingHttpClientConnectionManager;
-import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
 import org.apache.jena.query.ParameterizedSparqlString;
 import org.apache.jena.query.Query;
@@ -53,7 +54,6 @@ import zone.cogni.sem.jena.template.JenaResultSetHandler;
 import java.io.IOException;
 import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
-import java.util.Collections;
 import java.util.concurrent.TimeUnit;
 
 import static zone.cogni.semanticz.connectors.utils.Constants.CONTENT_TYPE;
@@ -179,27 +179,21 @@ public class VirtuosoApacheHttpClientRdfStoreService implements RdfStoreService 
 
   @Override
   public void executeUpdateQuery(String updateQuery) {
-    CredentialsProvider credentialsProvider = new BasicCredentialsProvider();
-    credentialsProvider.setCredentials(AuthScope.ANY,
-        new UsernamePasswordCredentials(rdfStoreUser, rdfStorePassword));
-
     try (CloseableHttpClient httpClient = buildHttpClient()) {
       HttpPost httpPost = new HttpPost(rdfStoreUrl);
-      httpPost.setEntity(new UrlEncodedFormEntity(
-          Collections.singletonList(new BasicNameValuePair("query", updateQuery)),
-          StandardCharsets.UTF_8));
-      HttpResponse response = httpClient.execute(httpPost);
-      StatusLine statusLine = response.getStatusLine();
-
-      if (!is2xxSuccessful(statusLine.getStatusCode())) {
-        log.error("Virtuoso update failed with http status code {}", statusLine.getStatusCode());
-        String errorResponse = IOUtils.toString(response.getEntity().getContent(),
-            StandardCharsets.UTF_8);
-        log.error("Virtuoso update failed with result {}", errorResponse);
+      httpPost.setEntity(new StringEntity(updateQuery,
+          ContentType.create(Constants.APPLICATION_SPARQL_UPDATE, StandardCharsets.UTF_8)));
+      try (var response = httpClient.execute(httpPost)) {
+        int status = response.getStatusLine().getStatusCode();
+        if (!is2xxSuccessful(status)) {
+          String body = response.getEntity() == null ? ""
+              : EntityUtils.toString(response.getEntity(), StandardCharsets.UTF_8);
+          throw new VirtuosoOperationException("Virtuoso update failed with http status code "
+              + status + " with body: " + body, body);
+        }
       }
     } catch (IOException ex) {
-      log.error("Virtuoso update failed: {}", ex.getMessage());
-      throw new VirtuosoOperationException();
+      throw new VirtuosoOperationException(ex);
     }
   }
 

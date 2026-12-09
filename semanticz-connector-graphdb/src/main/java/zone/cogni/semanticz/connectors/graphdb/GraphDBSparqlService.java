@@ -19,12 +19,14 @@
 
 package zone.cogni.semanticz.connectors.graphdb;
 
-import org.apache.commons.lang3.StringUtils;
-import org.apache.jena.http.auth.AuthEnv;
-import org.apache.jena.rdfconnection.RDFConnection;
-import org.apache.jena.rdfconnection.RDFConnectionRemote;
-import org.apache.jena.sparql.exec.http.UpdateSendMode;
-import zone.cogni.semanticz.connectors.general.RDFConnectionSparqlService;
+import org.apache.commons.io.FileUtils;
+import org.apache.jena.query.QueryExecution;
+import org.apache.jena.query.QueryExecutionBuilder;
+import org.apache.jena.query.ResultSet;
+import org.apache.jena.rdf.model.Model;
+import org.apache.jena.riot.Lang;
+import org.apache.jena.sparql.exec.http.QueryExecutionHTTPBuilder;
+import zone.cogni.semanticz.connectors.utils.HttpClientUtils;
 import zone.cogni.semanticz.connectors.general.SparqlService;
 import zone.cogni.semanticz.connectors.utils.Constants;
 
@@ -47,6 +49,39 @@ public class GraphDBSparqlService extends RDFConnectionSparqlService implements 
                             config.getUser(), config.getPassword());
         }
     }
+    catch (IOException e) {
+      throw new RuntimeException("Couldn't read file " + file.getName(), e);
+    }
+  }
+
+  @Override
+  public void updateGraph(String graphUri, Model model) {
+    StringWriter writer = new StringWriter();
+    model.write(writer, "ttl");
+    uploadTtl(graphUri, writer.toString());
+  }
+
+  private void uploadTtl(String graphUri, String ttl) {
+    final HttpRequest request = HttpRequest
+        .newBuilder()
+        .POST(BodyPublishers.ofString(ttl, StandardCharsets.UTF_8))
+        .header(CONTENT_TYPE, Lang.TURTLE.getHeaderString())
+        .uri(URI.create(config.getSparqlUpdateEndpoint()+"?context=" + URLEncoder.encode("<"+graphUri+">", StandardCharsets.UTF_8)))
+        .build();
+    execute(request, httpClient);
+  }
+
+  @Override
+  public Model executeConstructQuery(String query) {
+    try (QueryExecution queryExecution = getQueryExecutionBuilder().query(query).build()) {
+      return queryExecution.execConstruct();
+    }
+  }
+
+  @Override
+  public void executeUpdateQuery(String updateQuery) {
+    HttpClientUtils.executeSparqlUpdate(config.getSparqlUpdateEndpoint(), updateQuery, httpClient);
+  }
 
     @Override
     protected RDFConnection getConnection() {

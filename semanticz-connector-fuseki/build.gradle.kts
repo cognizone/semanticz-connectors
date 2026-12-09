@@ -10,4 +10,5 @@ dependencies {
     implementation(libs.jena.arq)
     implementation(libs.jena.fuseki.main)
     testImplementation(libs.junit.jupiter)
+    testImplementation(testFixtures(project(":semanticz-connectors-common")))
 }
