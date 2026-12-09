@@ -1,5 +1,6 @@
 plugins {
     id("semanticz.library")
+    `java-test-fixtures`
     alias(libs.plugins.lombok)
 }
 
@@ -9,4 +10,5 @@ dependencies {
     implementation(libs.jena.arq)
     implementation(libs.jena.rdfconnection)
     implementation(libs.junit.jupiter)
+    testFixturesApi(libs.junit.jupiter)
 }

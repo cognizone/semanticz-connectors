@@ -24,6 +24,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.net.Authenticator;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.net.PasswordAuthentication;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -74,6 +76,22 @@ public class HttpClientUtils {
         MessageFormat.format("Expected 2xx code, but was {0} with body: {1}",
             httpResponse.statusCode(),
             httpResponse.body()));
+  }
+
+  /**
+   * Sends one SPARQL Update request as raw UTF-8, bypassing servlet form limits.
+   * The update is sent intact; splitting RDF or updates belongs to the caller.
+   *
+   * @param endpoint SPARQL update endpoint
+   * @param update SPARQL update text
+   * @param client configured HTTP client, including authentication
+   */
+  public static void executeSparqlUpdate(String endpoint, String update, HttpClient client) {
+    HttpRequest request = HttpRequest.newBuilder(URI.create(endpoint))
+        .POST(HttpRequest.BodyPublishers.ofString(update, StandardCharsets.UTF_8))
+        .header(Constants.CONTENT_TYPE, Constants.APPLICATION_SPARQL_UPDATE + "; charset=UTF-8")
+        .build();
+    execute(request, client);
   }
 
   /**

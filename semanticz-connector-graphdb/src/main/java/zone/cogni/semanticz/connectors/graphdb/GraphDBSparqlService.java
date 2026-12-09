@@ -26,7 +26,6 @@ import org.apache.jena.query.ResultSet;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.riot.Lang;
 import org.apache.jena.sparql.exec.http.QueryExecutionHTTPBuilder;
-import zone.cogni.semanticz.connectors.utils.Constants;
 import zone.cogni.semanticz.connectors.utils.HttpClientUtils;
 import zone.cogni.semanticz.connectors.general.SparqlService;
 
@@ -96,12 +95,7 @@ public class GraphDBSparqlService implements SparqlService {
 
   @Override
   public void executeUpdateQuery(String updateQuery) {
-    final HttpRequest request = HttpRequest
-        .newBuilder(URI.create(config.getSparqlUpdateEndpoint()))
-        .POST(BodyPublishers.ofString("update=" + URLEncoder.encode(updateQuery, StandardCharsets.UTF_8), StandardCharsets.UTF_8))
-        .header(CONTENT_TYPE, Constants.APPLICATION_FORM_URLENCODED_VALUE)
-        .build();
-    execute(request, httpClient);
+    HttpClientUtils.executeSparqlUpdate(config.getSparqlUpdateEndpoint(), updateQuery, httpClient);
   }
 
   @Override

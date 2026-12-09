@@ -24,7 +24,6 @@ import org.apache.jena.query.QueryExecutionBuilder;
 import org.apache.jena.query.ResultSet;
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.sparql.exec.http.QueryExecutionHTTPBuilder;
-import zone.cogni.semanticz.connectors.utils.Constants;
 import zone.cogni.semanticz.connectors.utils.HttpClientUtils;
 import zone.cogni.semanticz.connectors.general.SparqlService;
 import zone.cogni.semanticz.connectors.general.Config;
@@ -92,14 +91,7 @@ public class FusekiSparqlService implements SparqlService {
 
   @Override
   public void executeUpdateQuery(String updateQuery) {
-    final HttpRequest request = HttpRequest
-        .newBuilder(URI.create(config.getUpdateUrl()))
-        .POST(BodyPublishers.ofString("update=" + URLEncoder.encode(updateQuery,
-                StandardCharsets.UTF_8)))
-        .header(CONTENT_TYPE, Constants.APPLICATION_FORM_URLENCODED_VALUE)
-        .build();
-    System.out.println(request);
-    execute(request, httpClient);
+    HttpClientUtils.executeSparqlUpdate(config.getUpdateUrl(), updateQuery, httpClient);
   }
 
   @Override

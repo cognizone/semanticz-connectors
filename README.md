@@ -38,6 +38,41 @@ The project structure is as follows:
 ./gradlew semanticz-connector-graphdb:test -Dsemanticz.connector.graphdb.tests.enabled=true -Dsemanticz.connector.graphdb.tests.url=http://localhost:7200 -Dsemanticz.connector.graphdb.tests.repository=test -Dsemanticz.connector.graphdb.tests.username=test -Dsemanticz.connector.graphdb.tests.password=test 
 ```
 
+### SPARQL update transport
+
+GraphDB, Fuseki, and Stardog share a raw UTF-8 POST transport with
+`Content-Type: application/sparql-update; charset=UTF-8`, bypassing servlet form
+limits. Virtuoso's Jena implementations already send raw SPARQL; its deprecated
+Apache implementation now does too. Updates remain intact: transport does not
+batch RDF or change blank-node handling.
+
+Shared HTTP tests cover small and >2-MiB updates, Unicode, form metacharacters,
+small and large Basic-authentication retries, and 400/401/403/503 responses across
+all remote implementations. HTTP errors throw; Jena exposes the server body via
+`HttpException.getResponse()`, while the JDK and legacy Apache paths include it
+in the exception message. The legacy Apache path previously only logged HTTP errors.
+
+Verified against embedded Fuseki 5.3.0, RDF4J 5.3.2 on Tomcat and Jetty, and all
+three Virtuoso implementations on 7.2.16 with Digest authentication. GraphDB itself
+and Stardog remain unverified against real servers. Stardog's [HTTP API](https://stardog-union.github.io/http-docs/)
+documents raw updates at `POST /{db}/update`. Older versions and proxy limits are
+unverified; in-memory connectors do not use HTTP.
+
+Optional local-server tests create temporary repositories or graphs and clean up:
+
+```bash
+# RDF4J: large forms fail, raw updates and Unicode round-trip successfully.
+SEMANTICZ_TEST_RDF4J_URL=http://localhost:38890/rdf4j-server ./gradlew :semanticz-connector-graphdb:test --rerun --tests '*GraphDBUpdateRdf4jIT'
+
+# Virtuoso: all three implementations; user/password default to dba/dba.
+SEMANTICZ_TEST_VIRTUOSO_URL=http://localhost:8890/sparql-auth ./gradlew :semanticz-connector-virtuoso:test --rerun --tests '*VirtuosoUpdateEndpointIT'
+```
+
+Override Virtuoso credentials with `SEMANTICZ_TEST_VIRTUOSO_USER` and
+`SEMANTICZ_TEST_VIRTUOSO_PASSWORD`. Use `--rerun` when changing test-server
+environment variables so Gradle does not reuse an earlier skipped run.
+
+
 ## Usage
 
 | semanticz-connectors | Java | Jena |
